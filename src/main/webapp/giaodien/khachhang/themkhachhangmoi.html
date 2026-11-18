@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tart Saigon - Quản lý Khách hàng</title>
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="admin-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <!-- Main Dashboard Panel -->
+        <main class="main-content">
+            <header class="page-header fade-in">
+                <div class="page-header-left">
+                    <h1 id="page-title"><i class="fa-solid fa-user-plus"></i> Thêm khách hàng mới</h1>
+                    <div class="breadcrumb">
+                        <span>Hệ thống</span>
+                        <span class="sep">></span>
+                        <a href="../index.html">Bảng điều khiển</a>
+                        <span class="sep">></span>
+                        <a href="list.html">Khách hàng</a>
+                        <span class="sep">></span>
+                        <span id="breadcrumb-active">Thêm mới</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Form Container Card -->
+            <div class="form-container fade-in">
+                <form id="customer-form" onsubmit="saveCustomer(event)">
+                    <div class="form-title">
+                        <i class="fa-solid fa-address-book"></i>
+                        <span>Thông tin khách hàng</span>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="hoTen">Họ và tên <span class="required">*</span></label>
+                            <input type="text" id="hoTen" class="form-control" placeholder="Nhập tên khách hàng..." required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="soDienThoai">Số điện thoại <span class="required">*</span></label>
+                            <input type="tel" id="soDienThoai" class="form-control" placeholder="Ví dụ: 0988888888" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email">Địa chỉ Email</label>
+                            <input type="email" id="email" class="form-control" placeholder="customer@gmail.com">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="diem">Điểm tích lũy</label>
+                            <input type="number" id="diem" class="form-control" placeholder="Mặc định: 0" min="0" value="0" oninput="autoUpdateRank(this.value)">
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="hangThanhVien">Hạng thành viên</label>
+                            <input type="text" id="hangThanhVien" class="form-control" style="font-weight:600; color: var(--color-primary);" readonly value="Đồng">
+                            <span class="form-hint">Hạng thành viên được tự động tính toán dựa trên điểm tích lũy: <br>
+                            - 0-49: Đồng | 50-149: Bạc | 150-299: Vàng | Trên 300: Kim cương
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa-solid fa-floppy-disk"></i> Lưu khách hàng
+                        </button>
+                        <a href="list.html" class="btn btn-secondary">Quay lại</a>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- Core App JS -->
+    <script src="../js/app.js"></script>
+    <script>
+        // Render sidebar with active subfolder path
+        renderSidebar("khachhang", true);
+
+        // Auto rank calculation logic
+        function autoUpdateRank(pointsVal) {
+            const points = parseInt(pointsVal) || 0;
+            const rankInput = document.getElementById("hangThanhVien");
+            
+            if (points >= 300) {
+                rankInput.value = "Kim cương";
+            } else if (points >= 150) {
+                rankInput.value = "Vàng";
+            } else if (points >= 50) {
+                rankInput.value = "Bạc";
+            } else {
+                rankInput.value = "Đồng";
+            }
+        }
+
+        // Detect Edit Mode
+        const urlParams = new URLSearchParams(window.location.search);
+        const customerId = parseInt(urlParams.get("id"));
+        let editMode = false;
+
+        function checkEditMode() {
+            if (customerId) {
+                const customers = DB.getCustomers();
+                const cust = customers.find(c => c.maKhachHang === customerId);
+
+                if (cust) {
+                    editMode = true;
+                    document.getElementById("page-title").innerHTML = '<i class="fa-solid fa-user-pen"></i> Chỉnh sửa thông tin khách hàng';
+                    document.getElementById("breadcrumb-active").innerText = "Chỉnh sửa";
+
+                    // Fill form fields
+                    document.getElementById("hoTen").value = cust.hoTen;
+                    document.getElementById("soDienThoai").value = cust.soDienThoai;
+                    document.getElementById("email").value = cust.email || "";
+                    document.getElementById("diem").value = cust.diem;
+                    document.getElementById("hangThanhVien").value = cust.hangThanhVien;
+                } else {
+                    showToast("Không tìm thấy khách hàng!", "danger");
+                }
+            }
+        }
+
+        // Save Customer (Create/Update)
+        function saveCustomer(event) {
+            event.preventDefault();
+
+            const hoTen = document.getElementById("hoTen").value.trim();
+            const soDienThoai = document.getElementById("soDienThoai").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const diem = parseInt(document.getElementById("diem").value) || 0;
+            const hangThanhVien = document.getElementById("hangThanhVien").value;
+
+            let customers = DB.getCustomers();
+
+            if (editMode) {
+                const idx = customers.findIndex(c => c.maKhachHang === customerId);
+                if (idx !== -1) {
+                    customers[idx].hoTen = hoTen;
+                    customers[idx].soDienThoai = soDienThoai;
+                    customers[idx].email = email;
+                    customers[idx].diem = diem;
+                    customers[idx].hangThanhVien = hangThanhVien;
+
+                    DB.saveCustomers(customers);
+                    localStorage.setItem("ts_toast_msg", "Đã cập nhật thông tin khách hàng thành công!");
+                    window.location.href = "list.html";
+                }
+            } else {
+                // Check if phone number already registered
+                if (customers.some(c => c.soDienThoai === soDienThoai)) {
+                    showToast("Số điện thoại này đã được đăng ký thành viên!", "danger");
+                    return;
+                }
+
+                const newId = customers.length > 0 ? Math.max(...customers.map(c => c.maKhachHang)) + 1 : 1;
+                const newCustomer = {
+                    maKhachHang: newId,
+                    hoTen: hoTen,
+                    soDienThoai: soDienThoai,
+                    email: email,
+                    diem: diem,
+                    hangThanhVien: hangThanhVien
+                };
+
+                customers.push(newCustomer);
+                DB.saveCustomers(customers);
+                localStorage.setItem("ts_toast_msg", "Đã thêm mới thành viên thành công!");
+                window.location.href = "list.html";
+            }
+        }
+
+        // Initialize Page
+        checkEditMode();
+    </script>
+</body>
+</html>

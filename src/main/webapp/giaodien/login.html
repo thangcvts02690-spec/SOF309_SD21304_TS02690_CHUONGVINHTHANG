@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tart Saigon - Đăng nhập Quản trị & Nhân viên</title>
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="css/style.css">
+    
+    <style>
+        .login-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            background: rgba(30, 17, 10, 0.45);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid rgba(212, 163, 115, 0.2);
+            border-radius: var(--radius-xl);
+            padding: 40px 32px;
+            box-shadow: var(--shadow-lg), var(--shadow-glow);
+            animation: loginFadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            text-align: center;
+        }
+
+        @keyframes loginFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login-logo {
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
+            object-fit: cover;
+            border: 2px solid var(--color-primary);
+            box-shadow: 0 0 15px rgba(212, 163, 115, 0.3);
+            margin: 0 auto 20px auto;
+        }
+
+        .login-header h2 {
+            font-size: 1.6rem;
+            color: var(--color-primary-light);
+            margin-bottom: 6px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        .login-header p {
+            font-size: 0.85rem;
+            color: var(--color-text-muted);
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+            text-align: left;
+            position: relative;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--color-primary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrapper i.input-icon {
+            position: absolute;
+            left: 16px;
+            color: var(--color-text-muted);
+            font-size: 0.95rem;
+            transition: color var(--transition-fast);
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 14px 16px 14px 46px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-input);
+            border-radius: var(--radius-md);
+            color: var(--color-text);
+            font-family: var(--font-main);
+            font-size: 0.95rem;
+            transition: all var(--transition-fast);
+        }
+
+        .login-input:focus {
+            outline: none;
+            border-color: var(--border-input-focus);
+            background: var(--bg-input-focus);
+            box-shadow: 0 0 0 3px rgba(212, 163, 115, 0.15);
+        }
+
+        .login-input:focus + i.input-icon {
+            color: var(--color-primary);
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 16px;
+            background: none;
+            border: none;
+            color: var(--color-text-muted);
+            cursor: pointer;
+            font-size: 0.95rem;
+            padding: 4px;
+            transition: color var(--transition-fast);
+        }
+
+        .password-toggle:hover {
+            color: var(--color-primary);
+        }
+
+        .login-error {
+            background: var(--color-danger-bg);
+            border: 1px solid rgba(230, 57, 70, 0.2);
+            color: var(--color-danger);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            font-size: 0.8rem;
+            text-align: left;
+            margin-bottom: 22px;
+            display: none;
+            animation: shake 0.3s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            justify-content: center;
+            border-radius: var(--radius-md);
+            margin-top: 10px;
+            box-shadow: 0 4px 12px rgba(212, 163, 115, 0.2);
+        }
+
+        .btn-login:hover {
+            box-shadow: 0 6px 16px rgba(212, 163, 115, 0.35);
+        }
+
+        .customer-portal-link {
+            display: inline-block;
+            margin-top: 24px;
+            font-size: 0.82rem;
+            color: var(--color-primary);
+            transition: color var(--transition-fast);
+        }
+
+        .customer-portal-link:hover {
+            color: var(--color-primary-light);
+            text-decoration: underline;
+        }
+
+        /* Ambient glows */
+        .login-glow-1 {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(212, 163, 115, 0.08) 0%, transparent 70%);
+            top: 10%;
+            left: 15%;
+            pointer-events: none;
+        }
+
+        .login-glow-2 {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(140, 98, 57, 0.1) 0%, transparent 70%);
+            bottom: 10%;
+            right: 15%;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-glow-1"></div>
+    <div class="login-glow-2"></div>
+
+    <div class="login-wrapper">
+        <div class="login-card">
+            <img src="img/logo.jpg" onerror="this.src='https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?q=80&w=120&auto=format&fit=crop'" alt="Tart Saigon" class="login-logo">
+            
+            <div class="login-header">
+                <h2>TART SAIGON</h2>
+                <p>Hệ thống Quản trị & Bán hàng POS</p>
+            </div>
+
+            <!-- Error message container -->
+            <div class="login-error" id="error-container">
+                <i class="fa-solid fa-triangle-exclamation" style="margin-right: 6px;"></i>
+                <span id="error-message"></span>
+            </div>
+
+            <form id="admin-login-form" onsubmit="handleAdminLogin(event)">
+                <div class="form-group">
+                    <label class="form-label" for="username">Tên đăng nhập</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-user input-icon"></i>
+                        <input type="text" id="username" class="login-input" placeholder="Nhập tài khoản" required autofocus autocomplete="username">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="password">Mật khẩu</label>
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-lock input-icon"></i>
+                        <input type="password" id="password" class="login-input" placeholder="Nhập mật khẩu" required autocomplete="current-password">
+                        <button type="button" class="password-toggle" id="toggle-pwd" onclick="togglePasswordVisibility()">
+                            <i class="fa-solid fa-eye-slash" id="toggle-pwd-icon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-login">
+                    <i class="fa-solid fa-right-to-bracket"></i> Đăng nhập hệ thống
+                </button>
+            </form>
+
+            <a href="customer.html" class="customer-portal-link">
+                <i class="fa-solid fa-circle-chevron-left"></i> Quay lại cổng khách hàng
+            </a>
+        </div>
+    </div>
+
+    <!-- Core Database and logic script -->
+    <script src="js/app.js"></script>
+    <script>
+        // Check if user is already logged in
+        window.addEventListener("DOMContentLoaded", () => {
+            const activeUser = sessionStorage.getItem("ts_active_user");
+            if (activeUser) {
+                // Redirect immediately to dashboard
+                window.location.href = "index.html";
+            }
+        });
+
+        // Hide/Show password function
+        function togglePasswordVisibility() {
+            const pwdInput = document.getElementById("password");
+            const icon = document.getElementById("toggle-pwd-icon");
+            if (pwdInput.type === "password") {
+                pwdInput.type = "text";
+                icon.classList.remove("fa-eye-slash");
+                icon.classList.add("fa-eye");
+            } else {
+                pwdInput.type = "password";
+                icon.classList.remove("fa-eye");
+                icon.classList.add("fa-eye-slash");
+            }
+        }
+
+        // Administrative Login Validation Handler
+        function handleAdminLogin(event) {
+            event.preventDefault();
+            const usernameInput = document.getElementById("username").value.trim();
+            const passwordInput = document.getElementById("password").value.trim();
+            const errorContainer = document.getElementById("error-container");
+            const errorMessage = document.getElementById("error-message");
+
+            // Hide error initially
+            errorContainer.style.display = "none";
+
+            // Fetch users list from LocalStorage DB
+            const users = DB.getUsers();
+            const user = users.find(u => u.tenDangNhap.toLowerCase() === usernameInput.toLowerCase());
+
+            if (!user) {
+                showLoginError("Tên đăng nhập không tồn tại!");
+                return;
+            }
+
+            // Verify password
+            if (user.matKhau !== passwordInput) {
+                showLoginError("Mật khẩu không chính xác!");
+                return;
+            }
+
+            // Verify account status
+            if (user.trangThai === false) {
+                showLoginError("Tài khoản này đã bị vô hiệu hóa!");
+                return;
+            }
+
+            // Verify role access (must be Admin, Barista or Thu ngân, etc.)
+            const adminRoles = ["Quản trị viên", "Barista", "Thu ngân"];
+            if (!adminRoles.includes(user.vaiTro)) {
+                showLoginError("Tài khoản của bạn không có quyền truy cập hệ thống quản trị!");
+                return;
+            }
+
+            // Logged in successfully
+            sessionStorage.setItem("ts_active_user", JSON.stringify(user));
+            
+            // Show toast message (temporarily store in localStorage to display on index.html)
+            localStorage.setItem("ts_toast_msg", `Chào mừng quay trở lại, ${user.hoTen}!`);
+            
+            // Redirect to dashboard
+            window.location.href = "index.html";
+        }
+
+        function showLoginError(msg) {
+            const errorContainer = document.getElementById("error-container");
+            const errorMessage = document.getElementById("error-message");
+            errorMessage.innerText = msg;
+            errorContainer.style.display = "block";
+            
+            // Restart shake animation
+            errorContainer.style.animation = 'none';
+            errorContainer.offsetHeight; /* trigger reflow */
+            errorContainer.style.animation = null; 
+        }
+    </script>
+</body>
+</html>

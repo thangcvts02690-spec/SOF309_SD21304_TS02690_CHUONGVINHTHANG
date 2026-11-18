@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tart Saigon - Quản lý Người dùng</title>
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="admin-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <!-- Main Dashboard Panel -->
+        <main class="main-content">
+            <header class="page-header fade-in">
+                <div class="page-header-left">
+                    <h1 id="page-title"><i class="fa-solid fa-user-plus"></i> Thêm người dùng mới</h1>
+                    <div class="breadcrumb">
+                        <span>Hệ thống</span>
+                        <span class="sep">></span>
+                        <a href="../index.html">Bảng điều khiển</a>
+                        <span class="sep">></span>
+                        <a href="list.html">Người dùng</a>
+                        <span class="sep">></span>
+                        <span id="breadcrumb-active">Thêm mới</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Form Container Card -->
+            <div class="form-container fade-in">
+                <form id="user-form" onsubmit="saveUser(event)">
+                    <div class="form-title">
+                        <i class="fa-solid fa-id-card"></i>
+                        <span>Thông tin tài khoản</span>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="hoTen">Họ và tên <span class="required">*</span></label>
+                            <input type="text" id="hoTen" class="form-control" placeholder="Nhập tên nhân viên..." required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email">Địa chỉ Email <span class="required">*</span></label>
+                            <input type="email" id="email" class="form-control" placeholder="name@tartsaigon.vn" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="soDienThoai">Số điện thoại <span class="required">*</span></label>
+                            <input type="tel" id="soDienThoai" class="form-control" placeholder="090xxxxxxx" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="vaiTro">Vai trò hệ thống <span class="required">*</span></label>
+                            <select id="vaiTro" class="form-control" required>
+                                <option value="">-- Chọn vai trò --</option>
+                                <option value="Quản trị viên">Quản trị viên (Admin)</option>
+                                <option value="Barista">Pha chế (Barista)</option>
+                                <option value="Thu ngân">Thu ngân (Cashier)</option>
+                                <option value="Giao hàng">Giao hàng (Shipper)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="tenDangNhap">Tên đăng nhập <span class="required">*</span></label>
+                            <input type="text" id="tenDangNhap" class="form-control" placeholder="ten_dang_nhap" required>
+                            <span class="form-hint">Viết liền không dấu, không khoảng trắng.</span>
+                        </div>
+
+                        <div class="form-group" id="password-group">
+                            <label for="matKhau">Mật khẩu <span class="required">*</span></label>
+                            <input type="password" id="matKhau" class="form-control" placeholder="••••••••" required>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="trangThai">Trạng thái tài khoản</label>
+                            <select id="trangThai" class="form-control">
+                                <option value="true">Đang hoạt động</option>
+                                <option value="false">Khóa tài khoản</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa-solid fa-floppy-disk"></i> Lưu tài khoản
+                        </button>
+                        <a href="list.html" class="btn btn-secondary">Quay lại</a>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- Core App JS -->
+    <script src="../js/app.js"></script>
+    <script>
+        // Render sidebar with active subfolder path
+        renderSidebar("users", true);
+
+        // Detect Edit Mode
+        const urlParams = new URLSearchParams(window.location.search);
+        const userId = parseInt(urlParams.get("id"));
+        let editMode = false;
+
+        function checkEditMode() {
+            if (userId) {
+                const users = DB.getUsers();
+                const user = users.find(u => u.maUser === userId);
+
+                if (user) {
+                    editMode = true;
+                    document.getElementById("page-title").innerHTML = '<i class="fa-solid fa-user-pen"></i> Chỉnh sửa người dùng';
+                    document.getElementById("breadcrumb-active").innerText = "Chỉnh sửa";
+                    
+                    // Fill form
+                    document.getElementById("hoTen").value = user.hoTen;
+                    document.getElementById("email").value = user.email;
+                    document.getElementById("soDienThoai").value = user.soDienThoai;
+                    document.getElementById("vaiTro").value = user.vaiTro;
+                    document.getElementById("tenDangNhap").value = user.tenDangNhap;
+                    document.getElementById("trangThai").value = user.trangThai.toString();
+                    
+                    // Edit details: username & password changes are restricted or need special handling
+                    document.getElementById("tenDangNhap").disabled = true;
+                    
+                    // In edit mode, password is not required unless changed
+                    const passInput = document.getElementById("matKhau");
+                    passInput.required = false;
+                    passInput.placeholder = "Bỏ trống nếu không muốn đổi mật khẩu";
+                } else {
+                    showToast("Không tìm thấy người dùng!", "danger");
+                }
+            }
+        }
+
+        // Save User (Create/Update)
+        function saveUser(event) {
+            event.preventDefault();
+            
+            const hoTen = document.getElementById("hoTen").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const soDienThoai = document.getElementById("soDienThoai").value.trim();
+            const vaiTro = document.getElementById("vaiTro").value;
+            const tenDangNhap = document.getElementById("tenDangNhap").value.trim().toLowerCase();
+            const matKhau = document.getElementById("matKhau").value;
+            const trangThai = document.getElementById("trangThai").value === "true";
+
+            let users = DB.getUsers();
+
+            if (editMode) {
+                // Update
+                const userIndex = users.findIndex(u => u.maUser === userId);
+                if (userIndex !== -1) {
+                    users[userIndex].hoTen = hoTen;
+                    users[userIndex].email = email;
+                    users[userIndex].soDienThoai = soDienThoai;
+                    users[userIndex].vaiTro = vaiTro;
+                    users[userIndex].trangThai = trangThai;
+                    
+                    // Update password if typed
+                    if (matKhau.trim() !== "") {
+                        // Mock password hashing (plain text / base64 simulation matching Java servlet)
+                        users[userIndex].matKhau = btoa(matKhau);
+                    }
+
+                    DB.saveUsers(users);
+                    // Set flag in localStorage for toast on next page
+                    localStorage.setItem("ts_toast_msg", "Đã cập nhật thông tin nhân viên thành công!");
+                    window.location.href = "list.html";
+                }
+            } else {
+                // Check if username already exists
+                if (users.some(u => u.tenDangNhap === tenDangNhap)) {
+                    showToast("Tên đăng nhập đã tồn tại trên hệ thống!", "danger");
+                    return;
+                }
+
+                // Create
+                const newId = users.length > 0 ? Math.max(...users.map(u => u.maUser)) + 1 : 1;
+                const newUser = {
+                    maUser: newId,
+                    tenDangNhap: tenDangNhap,
+                    hoTen: hoTen,
+                    email: email,
+                    soDienThoai: soDienThoai,
+                    vaiTro: vaiTro,
+                    matKhau: btoa(matKhau), // Base64 encoding mock matching jbcrypt/plain logic
+                    trangThai: trangThai
+                };
+
+                users.push(newUser);
+                DB.saveUsers(users);
+                
+                localStorage.setItem("ts_toast_msg", "Đã thêm mới tài khoản nhân viên thành công!");
+                window.location.href = "list.html";
+            }
+        }
+
+        // Check if redirect toast is waiting
+        window.addEventListener("DOMContentLoaded", () => {
+            checkEditMode();
+            const msg = localStorage.getItem("ts_toast_msg");
+            if (msg) {
+                showToast(msg, "success");
+                localStorage.removeItem("ts_toast_msg");
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tart Saigon - Quầy Bán Hàng POS</title>
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .pos-grid {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px;
+            height: calc(100vh - 120px);
+        }
+
+        .pos-menu-column {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .pos-cart-column {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        /* Product Cards for POS */
+        .pos-products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 12px;
+        }
+
+        .pos-prod-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pos-prod-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--border-glow);
+            background: var(--bg-card-hover);
+        }
+
+        .pos-prod-img {
+            width: 100%;
+            aspect-ratio: 4/3;
+            object-fit: cover;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .pos-prod-info {
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            justify-content: space-between;
+            gap: 4px;
+        }
+
+        .pos-prod-name {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--color-text-heading);
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .pos-prod-price {
+            font-size: 0.8rem;
+            color: var(--color-accent);
+            font-weight: 700;
+        }
+
+        /* POS Cart Items list */
+        .pos-cart-list {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-right: 4px;
+        }
+
+        .pos-cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
+        }
+
+        .pos-cart-item-info {
+            flex: 1;
+            min-width: 0;
+            padding-right: 8px;
+        }
+
+        .pos-cart-item-name {
+            font-size: 0.8rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pos-cart-item-price {
+            font-size: 0.75rem;
+            color: var(--color-accent);
+        }
+
+        .pos-qty-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pos-qty-btn {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--color-text);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+        }
+
+        .pos-qty-btn:hover {
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+        }
+
+        .pos-qty-val {
+            font-size: 0.78rem;
+            font-weight: 600;
+            width: 14px;
+            text-align: center;
+        }
+
+        /* POS filter menu tabs */
+        .pos-cat-tabs {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .pos-cat-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--color-text-muted);
+            padding: 6px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: var(--font-main);
+            font-weight: 600;
+            font-size: 0.78rem;
+            white-space: nowrap;
+            transition: all var(--transition-fast);
+        }
+
+        .pos-cat-btn:hover, .pos-cat-btn.active {
+            background: var(--color-primary);
+            color: var(--bg-dark);
+            border-color: var(--color-primary);
+        }
+
+        .pos-checkout-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .pos-checkout-tab {
+            padding: 6px;
+            font-size: 0.7rem;
+            text-align: center;
+            border-radius: var(--radius-sm);
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            color: var(--color-text-muted);
+            cursor: pointer;
+            font-family: var(--font-main);
+            font-weight: 600;
+        }
+
+        .pos-checkout-tab.active {
+            background: rgba(212, 163, 115, 0.15);
+            border-color: var(--color-primary);
+            color: var(--color-primary-light);
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <!-- Main Dashboard Panel -->
+        <main class="main-content">
+            <header class="page-header fade-in" style="margin-bottom: 16px;">
+                <div class="page-header-left">
+                    <h1><i class="fa-solid fa-cash-register"></i> Quầy Bán Hàng POS</h1>
+                    <div class="breadcrumb">
+                        <span>Hệ thống</span>
+                        <span class="sep">></span>
+                        <a href="../index.html">Bảng điều khiển</a>
+                        <span class="sep">></span>
+                        <a href="pos.html">Bán hàng POS</a>
+                    </div>
+                </div>
+            </header>
+
+            <!-- POS Grid -->
+            <div class="pos-grid fade-in">
+                <!-- POS Left Column: Product menu catalog -->
+                <div class="pos-menu-column">
+                    <!-- Search and filters -->
+                    <div style="display: flex; gap: 12px; align-items: center; width: 100%;">
+                        <div class="search-box" style="flex: 1;">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="pos-search" placeholder="Nhập tên bánh / nước tìm kiếm nhanh..." oninput="renderPosProducts()">
+                        </div>
+                    </div>
+
+                    <!-- Category tabs -->
+                    <div class="pos-cat-tabs">
+                        <button class="pos-cat-btn active" data-cat="all" onclick="filterPosCategory('all')">Tất cả thực đơn</button>
+                        <button class="pos-cat-btn" data-cat="1" onclick="filterPosCategory(1)">Bánh Tart</button>
+                        <button class="pos-cat-btn" data-cat="2" onclick="filterPosCategory(2)">Cà phê</button>
+                        <button class="pos-cat-btn" data-cat="3" onclick="filterPosCategory(3)">Trà & Nước ép</button>
+                        <button class="pos-cat-btn" data-cat="4" onclick="filterPosCategory(4)">Bánh ngọt khác</button>
+                    </div>
+
+                    <!-- Product Grid list -->
+                    <div class="pos-products-grid" id="pos-products-list">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <!-- POS Right Column: Invoice cart checkout -->
+                <div class="pos-cart-column">
+                    <h3 style="font-size: 1rem; font-weight: 700; color: var(--color-text-heading); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 12px; display: flex; justify-content: space-between;">
+                        Đơn đặt món
+                        <span id="pos-badge" style="font-size:0.75rem; background: var(--color-primary); color:var(--bg-dark); padding: 1px 6px; border-radius: 10px;">0 món</span>
+                    </h3>
+
+                    <!-- Cart items -->
+                    <div class="pos-cart-list" id="pos-cart-container">
+                        <!-- Loaded dynamically -->
+                    </div>
+
+                    <!-- Customer Info selector -->
+                    <div class="form-group" style="margin-bottom: 10px;">
+                        <label style="font-size:0.68rem; font-weight:600; text-transform:uppercase;">Hội viên tích điểm</label>
+                        <select id="pos-cust-id" class="form-control" style="padding: 6px 10px; font-size: 0.8rem;" onchange="calculatePosTotals()">
+                            <option value="0">Khách vãng lai (Không tích điểm)</option>
+                            <!-- Customers populated dynamically -->
+                        </select>
+                    </div>
+
+                    <!-- Order Type selector -->
+                    <div class="form-group" style="margin-bottom: 10px;">
+                        <label style="font-size:0.68rem; font-weight:600; text-transform:uppercase;">Hình thức</label>
+                        <div class="pos-checkout-tabs">
+                            <button type="button" class="pos-checkout-tab active" id="pt-taiban" onclick="setPosOrderType('Tại bàn')">Tại bàn</button>
+                            <button type="button" class="pos-checkout-tab" id="pt-mangdi" onclick="setPosOrderType('Mang đi')">Mang đi</button>
+                            <button type="button" class="pos-checkout-tab" id="pt-shipper" onclick="setPosOrderType('Giao hàng')">Giao hàng</button>
+                        </div>
+                    </div>
+
+                    <!-- Order Total Pricing Summary -->
+                    <div style="border-top: 1px dashed var(--border-color); padding-top: 10px; margin-bottom: 16px;">
+                        <div class="detail-row" style="padding: 4px 0;">
+                            <span class="detail-label">Tổng cộng:</span>
+                            <span class="detail-value" id="pos-subtotal">0đ</span>
+                        </div>
+                        <div class="detail-row" style="padding: 4px 0;">
+                            <span class="detail-label">Chiết khấu thành viên (<span id="pos-discount-rate">0%</span>):</span>
+                            <span class="detail-value" id="pos-discount" style="color:var(--color-danger);">0đ</span>
+                        </div>
+                        <div class="detail-row" style="padding: 8px 0 0 0; border-top:1px solid var(--border-color);">
+                            <span class="detail-label" style="font-weight: 700;">Khách cần trả:</span>
+                            <span class="detail-price" id="pos-total" style="font-weight:700; color:var(--color-accent); font-size:1.15rem;">0đ</span>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" style="width: 100%; justify-content: center; padding: 10px;" onclick="checkoutPosOrder()">
+                        <i class="fa-solid fa-cash-register"></i> Thanh toán & In hóa đơn
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Core App JS -->
+    <script src="../js/app.js"></script>
+    <script>
+        // Render POS active sidebar
+        renderSidebar("pos", true);
+
+        // POS state
+        let posCart = [];
+        let posCategory = "all";
+        let posOrderType = "Tại bàn";
+
+        // Initial setup
+        function initPosPage() {
+            renderPosProducts();
+            
+            // Populate customer options
+            const select = document.getElementById("pos-cust-id");
+            const customers = DB.getCustomers();
+            customers.forEach(c => {
+                const opt = document.createElement("option");
+                opt.value = c.maKhachHang;
+                opt.innerText = `${c.hoTen} (${c.soDienThoai}) - Hạng: ${c.hangThanhVien}`;
+                select.appendChild(opt);
+            });
+
+            updatePosCartUI();
+        }
+
+        // Render product cards inside POS grid
+        function renderPosProducts() {
+            const container = document.getElementById("pos-products-list");
+            container.innerHTML = "";
+
+            const products = DB.getProducts();
+            const query = document.getElementById("pos-search").value.toLowerCase();
+
+            const filtered = products.filter(p => {
+                const matchesSearch = p.tenSanPham.toLowerCase().includes(query);
+                const matchesCategory = posCategory === "all" || p.maDanhMuc === parseInt(posCategory);
+                return matchesSearch && matchesCategory;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div style="grid-column:1/-1; text-align:center; padding: 40px 10px; color: var(--color-text-muted);">
+                        <i class="fa-solid fa-cookie-bite" style="font-size:2rem; margin-bottom:8px; opacity:0.3;"></i>
+                        <h3>Không tìm thấy sản phẩm</h3>
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(p => {
+                const card = document.createElement("div");
+                card.className = "pos-prod-card";
+                card.onclick = () => addProductToPos(p.maSanPham);
+
+                const imgPath = p.hinhAnh.startsWith("http") || p.hinhAnh.startsWith("data:") 
+                    ? p.hinhAnh 
+                    : `../../usecase/img2/${p.hinhAnh}`;
+
+                card.innerHTML = `
+                    <img class="pos-prod-img" src="${imgPath}" onerror="this.src='../../usecase/img2/logo.jpg'" alt="${p.tenSanPham}">
+                    <div class="pos-prod-info">
+                        <div class="pos-prod-name">${p.tenSanPham}</div>
+                        <div class="pos-prod-price">${formatCurrency(p.gia)}</div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Add item to POS cart
+        function addProductToPos(id) {
+            const product = DB.getProducts().find(p => p.maSanPham === id);
+            if (!product) return;
+
+            const existing = posCart.find(item => item.maSanPham === id);
+            if (existing) {
+                existing.qty++;
+            } else {
+                posCart.push({
+                    maSanPham: product.maSanPham,
+                    tenSanPham: product.tenSanPham,
+                    donGia: product.gia,
+                    qty: 1
+                });
+            }
+
+            updatePosCartUI();
+        }
+
+        // Change quantity in POS cart
+        function changePosCartQty(id, delta) {
+            const idx = posCart.findIndex(item => item.maSanPham === id);
+            if (idx !== -1) {
+                posCart[idx].qty += delta;
+                if (posCart[idx].qty <= 0) {
+                    posCart.splice(idx, 1);
+                }
+                updatePosCartUI();
+            }
+        }
+
+        // Render POS cart lines and calculate pricing totals
+        function updatePosCartUI() {
+            const container = document.getElementById("pos-cart-container");
+            container.innerHTML = "";
+
+            let totalQty = 0;
+            posCart.forEach(item => {
+                totalQty += item.qty;
+                const row = document.createElement("div");
+                row.className = "pos-cart-item";
+                row.innerHTML = `
+                    <div class="pos-cart-item-info">
+                        <div class="pos-cart-item-name">${item.tenSanPham}</div>
+                        <div class="pos-cart-item-price">${formatCurrency(item.donGia)}</div>
+                    </div>
+                    <div class="pos-qty-controls">
+                        <button type="button" class="pos-qty-btn" onclick="changePosCartQty(${item.maSanPham}, -1)"><i class="fa-solid fa-minus"></i></button>
+                        <span class="pos-qty-val">${item.qty}</span>
+                        <button type="button" class="pos-qty-btn" onclick="changePosCartQty(${item.maSanPham}, 1)"><i class="fa-solid fa-plus"></i></button>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+
+            document.getElementById("pos-badge").innerText = `${totalQty} món`;
+
+            if (posCart.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align:center; padding: 40px 10px; color:var(--color-text-muted); font-size: 0.8rem;">
+                        <i class="fa-solid fa-cash-register" style="font-size: 2rem; margin-bottom:8px; opacity:0.2;"></i>
+                        <p>Vui lòng click chọn đồ ăn / thức uống bên trái</p>
+                    </div>
+                `;
+            }
+
+            calculatePosTotals();
+        }
+
+        // Calculate Totals with Member Rank Discount
+        function calculatePosTotals() {
+            let subtotal = 0;
+            posCart.forEach(item => {
+                subtotal += item.donGia * item.qty;
+            });
+
+            const custSelect = document.getElementById("pos-cust-id");
+            const customerId = parseInt(custSelect.value) || 0;
+            let discountPercent = 0;
+
+            if (customerId > 0) {
+                const customer = DB.getCustomers().find(c => c.maKhachHang === customerId);
+                if (customer) {
+                    if (customer.hangThanhVien === "Kim cương") discountPercent = 0.15;
+                    else if (customer.hangThanhVien === "Vàng") discountPercent = 0.10;
+                    else if (customer.hangThanhVien === "Bạc") discountPercent = 0.05;
+                }
+            }
+
+            const discount = Math.round(subtotal * discountPercent);
+            const total = subtotal - discount;
+
+            document.getElementById("pos-subtotal").innerText = formatCurrency(subtotal);
+            document.getElementById("pos-discount-rate").innerText = `${discountPercent * 100}%`;
+            document.getElementById("pos-discount").innerText = discount > 0 ? '-' + formatCurrency(discount) : '0đ';
+            document.getElementById("pos-total").innerText = formatCurrency(total);
+        }
+
+        // Category Filter
+        function filterPosCategory(cat) {
+            posCategory = cat;
+            document.querySelectorAll(".pos-cat-btn").forEach(btn => btn.classList.remove("active"));
+            
+            const activeBtn = document.querySelector(`.pos-cat-btn[data-cat="${cat}"]`);
+            if (activeBtn) activeBtn.classList.add("active");
+
+            renderPosProducts();
+        }
+
+        // Set order receipt mode
+        function setPosOrderType(type) {
+            posOrderType = type;
+            document.querySelectorAll(".pos-checkout-tab").forEach(btn => btn.classList.remove("active"));
+            
+            if (type === "Tại bàn") document.getElementById("pt-taiban").classList.add("active");
+            if (type === "Mang đi") document.getElementById("pt-mangdi").classList.add("active");
+            if (type === "Giao hàng") document.getElementById("pt-shipper").classList.add("active");
+        }
+
+        // Complete POS Order Checkout (save to Database)
+        function checkoutPosOrder() {
+            if (posCart.length === 0) {
+                showToast("Vui lòng chọn ít nhất 1 sản phẩm trước khi thanh toán!", "danger");
+                return;
+            }
+
+            const custSelect = document.getElementById("pos-cust-id");
+            const customerId = parseInt(custSelect.value) || 0;
+
+            let subtotal = 0;
+            const chiTiet = posCart.map(item => {
+                subtotal += item.donGia * item.qty;
+                return {
+                    maSanPham: item.maSanPham,
+                    tenSanPham: item.tenSanPham,
+                    soLuong: item.qty,
+                    donGia: item.donGia
+                };
+            });
+
+            // Recalculate discount
+            let discountPercent = 0;
+            if (customerId > 0) {
+                const customer = DB.getCustomers().find(c => c.maKhachHang === customerId);
+                if (customer) {
+                    if (customer.hangThanhVien === "Kim cương") discountPercent = 0.15;
+                    else if (customer.hangThanhVien === "Vàng") discountPercent = 0.10;
+                    else if (customer.hangThanhVien === "Bạc") discountPercent = 0.05;
+                }
+            }
+
+            const discount = Math.round(subtotal * discountPercent);
+            const total = subtotal - discount;
+
+            let invoices = DB.getInvoices();
+            const newId = invoices.length > 0 ? Math.max(...invoices.map(i => i.maHoaDon)) + 1 : 1001;
+
+            const now = new Date();
+            const dateStr = now.getFullYear() + '-' + 
+                String(now.getMonth() + 1).padStart(2, '0') + '-' + 
+                String(now.getDate()).padStart(2, '0') + ' ' + 
+                String(now.getHours()).padStart(2, '0') + ':' + 
+                String(now.getMinutes()).padStart(2, '0') + ':' + 
+                String(now.getSeconds()).padStart(2, '0');
+
+            const newInvoice = {
+                maHoaDon: newId,
+                ngayDat: dateStr,
+                loaiDon: posOrderType,
+                tongTien: subtotal,
+                tongGiam: discount,
+                thanhTien: total,
+                trangThai: "Đã thanh toán", // POS checkout is Paid immediately
+                khachHangId: customerId,
+                userId: 1, // Admin processed
+                chiTiet: chiTiet
+            };
+
+            invoices.push(newInvoice);
+            DB.saveInvoices(invoices);
+
+            // Award loyalty points
+            if (customerId > 0) {
+                const customers = DB.getCustomers();
+                const idx = customers.findIndex(c => c.maKhachHang === customerId);
+                if (idx !== -1) {
+                    const pointsEarned = Math.round(total / 10000);
+                    customers[idx].diem += pointsEarned;
+                    
+                    // Rank adjustment
+                    const points = customers[idx].diem;
+                    if (points >= 300) customers[idx].hangThanhVien = "Kim cương";
+                    else if (points >= 150) customers[idx].hangThanhVien = "Vàng";
+                    else if (points >= 50) customers[idx].hangThanhVien = "Bạc";
+                    else customers[idx].hangThanhVien = "Đồng";
+
+                    DB.saveCustomers(customers);
+                }
+            }
+
+            showToast(`Thanh toán thành công đơn hàng #${newId}!`, "success");
+            
+            // Redirect to invoice details to print receipt
+            setTimeout(() => {
+                window.location.href = `detail.html?id=${newId}`;
+            }, 1000);
+        }
+
+        // Initialize Page on Load
+        window.addEventListener("DOMContentLoaded", () => {
+            initPosPage();
+        });
+    </script>
+</body>
+</html>

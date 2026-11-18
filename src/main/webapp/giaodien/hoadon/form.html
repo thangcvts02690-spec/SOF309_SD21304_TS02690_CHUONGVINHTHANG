@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tart Saigon - Quản lý Hóa đơn</title>
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="admin-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <!-- Main Dashboard Panel -->
+        <main class="main-content">
+            <header class="page-header fade-in">
+                <div class="page-header-left">
+                    <h1 id="page-title"><i class="fa-solid fa-cart-plus"></i> Tạo đơn hàng mới</h1>
+                    <div class="breadcrumb">
+                        <span>Hệ thống</span>
+                        <span class="sep">></span>
+                        <a href="../index.html">Bảng điều khiển</a>
+                        <span class="sep">></span>
+                        <a href="list.html">Hóa đơn</a>
+                        <span class="sep">></span>
+                        <span id="breadcrumb-active">Tạo đơn</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Invoice Form Container -->
+            <div class="form-container wide fade-in">
+                <form id="invoice-form" onsubmit="saveInvoice(event)">
+                    <div class="form-title">
+                        <i class="fa-solid fa-receipt"></i>
+                        <span>Chi tiết hóa đơn bán hàng</span>
+                    </div>
+
+                    <!-- Row 1: Customer & Order Metadata -->
+                    <div class="form-grid" style="margin-bottom: 20px;">
+                        <div class="form-group">
+                            <label for="khachHangId">Khách hàng thành viên <span class="required">*</span></label>
+                            <select id="khachHangId" class="form-control" onchange="calculateInvoiceTotal()" required>
+                                <option value="">-- Chọn khách hàng --</option>
+                                <option value="0">Khách vãng lai (Không tích điểm)</option>
+                                <!-- Customers populated dynamically -->
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="loaiDon">Hình thức phục vụ <span class="required">*</span></label>
+                            <select id="loaiDon" class="form-control" required>
+                                <option value="Tại bàn">Phục vụ tại bàn (Tại quán)</option>
+                                <option value="Mang đi">Mua mang đi (Takeaway)</option>
+                                <option value="Giao hàng">Giao hàng (Delivery)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="trangThai">Trạng thái đơn hàng <span class="required">*</span></label>
+                            <select id="trangThai" class="form-control" required>
+                                <option value="Chờ xử lý">Chờ xử lý</option>
+                                <option value="Đang pha chế">Đang pha chế</option>
+                                <option value="Sẵn sàng giao">Sẵn sàng giao</option>
+                                <option value="Đã thanh toán">Đã thanh toán (Hoàn thành)</option>
+                                <option value="Đã hủy">Đã hủy</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="userId">Nhân viên phục vụ <span class="required">*</span></label>
+                            <select id="userId" class="form-control" required>
+                                <!-- Staff list populated dynamically -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Product Line Items -->
+                    <div class="order-items-section">
+                        <label style="font-size: 0.8rem; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.8px;">
+                            Sản phẩm & Đồ uống gọi món
+                        </label>
+                        
+                        <div id="order-items-container">
+                            <!-- Product Row instances inserted here -->
+                        </div>
+
+                        <button type="button" class="add-item-btn" onclick="addProductRow()">
+                            <i class="fa-solid fa-circle-plus"></i> Thêm món ăn / đồ uống
+                        </button>
+                    </div>
+
+                    <!-- Row 3: Totals & Discounts -->
+                    <div class="order-summary">
+                        <div class="summary-row">
+                            <span class="detail-label">Tổng cộng cộng gộp:</span>
+                            <span class="detail-value" id="label-subtotal">0đ</span>
+                        </div>
+                        <div class="summary-row">
+                            <span class="detail-label">Chiết khấu thành viên (<span id="discount-percent">0%</span>):</span>
+                            <span class="detail-value" id="label-discount" style="color: var(--color-danger);">0đ</span>
+                        </div>
+                        <div class="summary-row summary-total">
+                            <span>Khách cần thanh toán:</span>
+                            <span id="label-total">0đ</span>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa-solid fa-file-invoice"></i> Lưu và xuất hóa đơn
+                        </button>
+                        <a href="list.html" class="btn btn-secondary">Quay lại</a>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- Core App JS -->
+    <script src="../js/app.js"></script>
+    <script>
+        // Render sidebar with active subfolder path
+        renderSidebar("hoadon", true);
+
+        let productsList = [];
+        let customersList = [];
+        let usersList = [];
+
+        // Load Select Options
+        function initSelectOptions() {
+            productsList = DB.getProducts();
+            customersList = DB.getCustomers();
+            usersList = DB.getUsers();
+
+            // Populate Customers Select
+            const cSelect = document.getElementById("khachHangId");
+            customersList.forEach(c => {
+                const opt = document.createElement("option");
+                opt.value = c.maKhachHang;
+                opt.innerText = `${c.hoTen} (${c.soDienThoai}) - Hạng: ${c.hangThanhVien}`;
+                cSelect.appendChild(opt);
+            });
+
+            // Populate Staff Select
+            const uSelect = document.getElementById("userId");
+            usersList.forEach(u => {
+                if (u.vaiTro !== "Giao hàng") { // Only show admin/barista/cashier
+                    const opt = document.createElement("option");
+                    opt.value = u.maUser;
+                    opt.innerText = `${u.hoTen} (${u.vaiTro})`;
+                    uSelect.appendChild(opt);
+                }
+            });
+        }
+
+        // Add dynamically a product row to the items container
+        function addProductRow(selectedProductId = "", quantity = 1) {
+            const container = document.getElementById("order-items-container");
+            const rowId = 'row-' + Date.now() + Math.random().toString(36).substr(2, 4);
+
+            const rowDiv = document.createElement("div");
+            rowDiv.className = "order-item-row";
+            rowDiv.id = rowId;
+
+            let productOptionsHtml = '<option value="">-- Chọn sản phẩm --</option>';
+            productsList.forEach(p => {
+                const isSelected = p.maSanPham == selectedProductId ? 'selected' : '';
+                productOptionsHtml += `<option value="${p.maSanPham}" data-price="${p.gia}" ${isSelected}>${p.tenSanPham} (${formatCurrency(p.gia)})</option>`;
+            });
+
+            rowDiv.innerHTML = `
+                <div class="form-group">
+                    <label>Sản phẩm</label>
+                    <select class="form-control item-product" onchange="onItemProductChange('${rowId}')" required>
+                        ${productOptionsHtml}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Đơn giá</label>
+                    <input type="text" class="form-control item-price" readonly value="0đ">
+                </div>
+                <div class="form-group">
+                    <label>Số lượng</label>
+                    <input type="number" class="form-control item-quantity" min="1" value="${quantity}" oninput="calculateInvoiceTotal()" required>
+                </div>
+                <button type="button" class="remove-row-btn" onclick="removeProductRow('${rowId}')"><i class="fa-solid fa-trash-can"></i></button>
+            `;
+
+            container.appendChild(rowDiv);
+            onItemProductChange(rowId);
+            calculateInvoiceTotal();
+        }
+
+        function removeProductRow(rowId) {
+            const row = document.getElementById(rowId);
+            if (row) {
+                row.remove();
+                calculateInvoiceTotal();
+            }
+        }
+
+        function onItemProductChange(rowId) {
+            const row = document.getElementById(rowId);
+            if (!row) return;
+
+            const productSelect = row.querySelector(".item-product");
+            const priceInput = row.querySelector(".item-price");
+            
+            const selectedOpt = productSelect.options[productSelect.selectedIndex];
+            const price = selectedOpt ? parseInt(selectedOpt.getAttribute("data-price")) || 0 : 0;
+            
+            priceInput.value = formatCurrency(price);
+            calculateInvoiceTotal();
+        }
+
+        // Calculate Totals & Discounts
+        function calculateInvoiceTotal() {
+            const rows = document.querySelectorAll(".order-item-row");
+            let subtotal = 0;
+
+            rows.forEach(row => {
+                const select = row.querySelector(".item-product");
+                const qtyInput = row.querySelector(".item-quantity");
+
+                const selectedOpt = select.options[select.selectedIndex];
+                const price = selectedOpt ? parseInt(selectedOpt.getAttribute("data-price")) || 0 : 0;
+                const qty = parseInt(qtyInput.value) || 0;
+
+                subtotal += price * qty;
+            });
+
+            // Member Discount Logic
+            const cSelect = document.getElementById("khachHangId");
+            const customerId = parseInt(cSelect.value) || 0;
+            
+            let discountPercent = 0;
+            if (customerId > 0) {
+                const customer = customersList.find(c => c.maKhachHang === customerId);
+                if (customer) {
+                    if (customer.hangThanhVien === "Kim cương") discountPercent = 0.15;
+                    else if (customer.hangThanhVien === "Vàng") discountPercent = 0.10;
+                    else if (customer.hangThanhVien === "Bạc") discountPercent = 0.05;
+                }
+            }
+
+            const discount = Math.round(subtotal * discountPercent);
+            const total = subtotal - discount;
+
+            // Update Labels
+            document.getElementById("label-subtotal").innerText = formatCurrency(subtotal);
+            document.getElementById("discount-percent").innerText = `${discountPercent * 100}%`;
+            document.getElementById("label-discount").innerText = formatCurrency(discount);
+            document.getElementById("label-total").innerText = formatCurrency(total);
+        }
+
+        // Detect Edit Mode
+        const urlParams = new URLSearchParams(window.location.search);
+        const invoiceId = parseInt(urlParams.get("id"));
+        let editMode = false;
+
+        function checkEditMode() {
+            if (invoiceId) {
+                const invoices = DB.getInvoices();
+                const inv = invoices.find(i => i.maHoaDon === invoiceId);
+
+                if (inv) {
+                    editMode = true;
+                    document.getElementById("page-title").innerHTML = '<i class="fa-solid fa-file-pen"></i> Chỉnh sửa đơn hàng';
+                    document.getElementById("breadcrumb-active").innerText = "Chỉnh sửa";
+
+                    // Fill basic details
+                    document.getElementById("khachHangId").value = inv.khachHangId;
+                    document.getElementById("loaiDon").value = inv.loaiDon;
+                    document.getElementById("trangThai").value = inv.trangThai;
+                    document.getElementById("userId").value = inv.userId;
+
+                    // Load product line items
+                    const container = document.getElementById("order-items-container");
+                    container.innerHTML = ""; // Clear
+                    inv.chiTiet.forEach(item => {
+                        addProductRow(item.maSanPham, item.soLuong);
+                    });
+                } else {
+                    showToast("Không tìm thấy đơn hàng!", "danger");
+                }
+            } else {
+                // If create mode, pre-populate one empty row
+                addProductRow();
+            }
+        }
+
+        // Save Invoice (Create/Update)
+        function saveInvoice(event) {
+            event.preventDefault();
+
+            const khachHangId = parseInt(document.getElementById("khachHangId").value);
+            const loaiDon = document.getElementById("loaiDon").value;
+            const trangThai = document.getElementById("trangThai").value;
+            const userId = parseInt(document.getElementById("userId").value);
+
+            const rows = document.querySelectorAll(".order-item-row");
+            if (rows.length === 0) {
+                showToast("Vui lòng chọn ít nhất 1 sản phẩm!", "danger");
+                return;
+            }
+
+            const chiTiet = [];
+            let subtotal = 0;
+
+            rows.forEach(row => {
+                const select = row.querySelector(".item-product");
+                const qtyInput = row.querySelector(".item-quantity");
+
+                const selectedOpt = select.options[select.selectedIndex];
+                const maSanPham = parseInt(select.value);
+                const tenSanPham = selectedOpt ? selectedOpt.text.split(" (")[0] : "";
+                const donGia = selectedOpt ? parseInt(selectedOpt.getAttribute("data-price")) || 0 : 0;
+                const soLuong = parseInt(qtyInput.value) || 0;
+
+                subtotal += donGia * soLuong;
+                chiTiet.push({
+                    maSanPham: maSanPham,
+                    tenSanPham: tenSanPham,
+                    soLuong: soLuong,
+                    donGia: donGia
+                });
+            });
+
+            // Member Discount Logic
+            let discountPercent = 0;
+            if (khachHangId > 0) {
+                const customer = customersList.find(c => c.maKhachHang === khachHangId);
+                if (customer) {
+                    if (customer.hangThanhVien === "Kim cương") discountPercent = 0.15;
+                    else if (customer.hangThanhVien === "Vàng") discountPercent = 0.10;
+                    else if (customer.hangThanhVien === "Bạc") discountPercent = 0.05;
+                }
+            }
+
+            const discount = Math.round(subtotal * discountPercent);
+            const total = subtotal - discount;
+
+            let invoices = DB.getInvoices();
+
+            if (editMode) {
+                const idx = invoices.findIndex(i => i.maHoaDon === invoiceId);
+                if (idx !== -1) {
+                    invoices[idx].khachHangId = khachHangId;
+                    invoices[idx].loaiDon = loaiDon;
+                    invoices[idx].trangThai = trangThai;
+                    invoices[idx].userId = userId;
+                    invoices[idx].chiTiet = chiTiet;
+                    invoices[idx].tongTien = subtotal;
+                    invoices[idx].tongGiam = discount;
+                    invoices[idx].thanhTien = total;
+
+                    DB.saveInvoices(invoices);
+                    localStorage.setItem("ts_toast_msg", "Đã cập nhật đơn hàng thành công!");
+                    window.location.href = "list.html";
+                }
+            } else {
+                const newId = invoices.length > 0 ? Math.max(...invoices.map(i => i.maHoaDon)) + 1 : 1001;
+                
+                // Get current date time format yyyy-MM-dd HH:mm:ss
+                const now = new Date();
+                const dateStr = now.getFullYear() + '-' + 
+                    String(now.getMonth() + 1).padStart(2, '0') + '-' + 
+                    String(now.getDate()).padStart(2, '0') + ' ' + 
+                    String(now.getHours()).padStart(2, '0') + ':' + 
+                    String(now.getMinutes()).padStart(2, '0') + ':' + 
+                    String(now.getSeconds()).padStart(2, '0');
+
+                const newInvoice = {
+                    maHoaDon: newId,
+                    ngayDat: dateStr,
+                    loaiDon: loaiDon,
+                    tongTien: subtotal,
+                    tongGiam: discount,
+                    thanhTien: total,
+                    trangThai: trangThai,
+                    khachHangId: khachHangId,
+                    userId: userId,
+                    chiTiet: chiTiet
+                };
+
+                invoices.push(newInvoice);
+                DB.saveInvoices(invoices);
+                localStorage.setItem("ts_toast_msg", "Đã tạo đơn hàng thành công!");
+                window.location.href = "list.html";
+            }
+        }
+
+        // Initialize Page
+        initSelectOptions();
+        checkEditMode();
+    </script>
+</body>
+</html>

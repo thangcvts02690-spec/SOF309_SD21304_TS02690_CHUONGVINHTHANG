@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tart Saigon - Quản lý Sản phẩm</title>
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="admin-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <!-- Main Dashboard Panel -->
+        <main class="main-content">
+            <header class="page-header fade-in">
+                <div class="page-header-left">
+                    <h1 id="page-title"><i class="fa-solid fa-plus"></i> Thêm sản phẩm mới</h1>
+                    <div class="breadcrumb">
+                        <span>Hệ thống</span>
+                        <span class="sep">></span>
+                        <a href="../index.html">Bảng điều khiển</a>
+                        <span class="sep">></span>
+                        <a href="list.html">Sản phẩm</a>
+                        <span class="sep">></span>
+                        <span id="breadcrumb-active">Thêm mới</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Form Container Card -->
+            <div class="form-container wide fade-in">
+                <form id="product-form" onsubmit="saveProduct(event)">
+                    <div class="form-title">
+                        <i class="fa-solid fa-cookie"></i>
+                        <span>Chi tiết sản phẩm</span>
+                    </div>
+
+                    <div class="form-grid">
+                        <!-- Left Side: Inputs -->
+                        <div style="display: flex; flex-direction: column; gap: 20px;">
+                            <div class="form-group">
+                                <label for="tenSanPham">Tên sản phẩm <span class="required">*</span></label>
+                                <input type="text" id="tenSanPham" class="form-control" placeholder="Nhập tên sản phẩm bánh/nước..." required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="gia">Giá bán (VND) <span class="required">*</span></label>
+                                <input type="number" id="gia" class="form-control" placeholder="Ví dụ: 29000" min="0" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="maDanhMuc">Danh mục <span class="required">*</span></label>
+                                <select id="maDanhMuc" class="form-control" required>
+                                    <option value="">-- Chọn danh mục --</option>
+                                    <!-- Populated dynamically -->
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="moTa">Mô tả sản phẩm</label>
+                                <textarea id="moTa" class="form-control" placeholder="Nhập thành phần, hương vị sản phẩm..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Right Side: Image selection and Preview -->
+                        <div style="display: flex; flex-direction: column; gap: 20px;">
+                            <div class="form-group">
+                                <label>Hình ảnh sản phẩm <span class="required">*</span></label>
+                                <div style="display: flex; gap: 20px; align-items: flex-start;">
+                                    <div class="img-preview-box" id="img-preview-box">
+                                        <i class="fa-regular fa-image placeholder-icon"></i>
+                                    </div>
+                                    <div style="flex: 1;">
+                                        <input type="text" id="hinhAnh" class="form-control" placeholder="Tên file ảnh (vd: Bánh Tart Trứng.jpg)" oninput="updateImagePreview(this.value)" required>
+                                        <span class="form-hint">Nhập tên file có trong thư mục hình ảnh hoặc chọn nhanh bên dưới.</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label>Chọn nhanh hình ảnh sẵn có</label>
+                                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-height: 220px; overflow-y: auto; padding: 5px; border: 1px solid var(--border-color); border-radius: var(--radius-sm);">
+                                    <div class="gallery-item" style="aspect-ratio: 1; border-radius: 4px;" onclick="selectPresetImage('Bánh Tart Trứng.jpg')">
+                                        <img src="../../usecase/img2/Bánh Tart Trứng.jpg" alt="Preset 1">
+                                    </div>
+                                    <div class="gallery-item" style="aspect-ratio: 1; border-radius: 4px;" onclick="selectPresetImage('Americano (đá).jpg')">
+                                        <img src="../../usecase/img2/Americano (đá).jpg" alt="Preset 2">
+                                    </div>
+                                    <div class="gallery-item" style="aspect-ratio: 1; border-radius: 4px;" onclick="selectPresetImage('Cappuccino nóng.jpg')">
+                                        <img src="../../usecase/img2/Cappuccino nóng.jpg" alt="Preset 3">
+                                    </div>
+                                    <div class="gallery-item" style="aspect-ratio: 1; border-radius: 4px;" onclick="selectPresetImage('Bạc xỉu.jpg')">
+                                        <img src="../../usecase/img2/Bạc xỉu.jpg" alt="Preset 4">
+                                    </div>
+                                    <div class="gallery-item" style="aspect-ratio: 1; border-radius: 4px;" onclick="selectPresetImage('Croissant Bơ Tỏi.jpg')">
+                                        <img src="../../usecase/img2/Croissant Bơ Tỏi.jpg" alt="Preset 5">
+                                    </div>
+                                    <div class="gallery-item" style="aspect-ratio: 1; border-radius: 4px;" onclick="selectPresetImage('Trà Dâu Ổi hồng.jpg')">
+                                        <img src="../../usecase/img2/Trà Dâu Ổi hồng.jpg" alt="Preset 6">
+                                    </div>
+                                    <div class="gallery-item" style="aspect-ratio: 1; border-radius: 4px;" onclick="selectPresetImage('Cà phê kem muối.jpg')">
+                                        <img src="../../usecase/img2/Cà phê kem muối.jpg" alt="Preset 7">
+                                    </div>
+                                    <div class="gallery-item" style="aspect-ratio: 1; border-radius: 4px;" onclick="selectPresetImage('Croissant Trứng Muối.jpg')">
+                                        <img src="../../usecase/img2/Croissant Trứng Muối.jpg" alt="Preset 8">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa-solid fa-floppy-disk"></i> Lưu sản phẩm
+                        </button>
+                        <a href="list.html" class="btn btn-secondary">Quay lại</a>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- Core App JS -->
+    <script src="../js/app.js"></script>
+    <script>
+        // Render sidebar with active subfolder path
+        renderSidebar("sanpham", true);
+
+        // Populate Categories Select options
+        function loadCategories() {
+            const categories = DB.getCategories();
+            const select = document.getElementById("maDanhMuc");
+            categories.forEach(cat => {
+                const opt = document.createElement("option");
+                opt.value = cat.id;
+                opt.innerText = cat.name;
+                select.appendChild(opt);
+            });
+        }
+
+        // Image Selection & Preview Helpers
+        function selectPresetImage(filename) {
+            document.getElementById("hinhAnh").value = filename;
+            updateImagePreview(filename);
+        }
+
+        function updateImagePreview(val) {
+            const previewBox = document.getElementById("img-preview-box");
+            if (!val || val.trim() === "") {
+                previewBox.innerHTML = '<i class="fa-regular fa-image placeholder-icon"></i>';
+                return;
+            }
+
+            const imgPath = val.startsWith("http") || val.startsWith("data:") 
+                ? val 
+                : `../../usecase/img2/${val}`;
+
+            previewBox.innerHTML = `
+                <img src="${imgPath}" onerror="this.onerror=null; this.src='../../usecase/img2/logo.jpg'" alt="Preview">
+            `;
+        }
+
+        // Detect Edit Mode
+        const urlParams = new URLSearchParams(window.location.search);
+        const productId = parseInt(urlParams.get("id"));
+        let editMode = false;
+
+        function checkEditMode() {
+            if (productId) {
+                const products = DB.getProducts();
+                const product = products.find(p => p.maSanPham === productId);
+
+                if (product) {
+                    editMode = true;
+                    document.getElementById("page-title").innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Chỉnh sửa sản phẩm';
+                    document.getElementById("breadcrumb-active").innerText = "Chỉnh sửa";
+
+                    // Fill form fields
+                    document.getElementById("tenSanPham").value = product.tenSanPham;
+                    document.getElementById("gia").value = product.gia;
+                    document.getElementById("maDanhMuc").value = product.maDanhMuc;
+                    document.getElementById("moTa").value = product.moTa || "";
+                    document.getElementById("hinhAnh").value = product.hinhAnh;
+                    
+                    updateImagePreview(product.hinhAnh);
+                } else {
+                    showToast("Không tìm thấy sản phẩm!", "danger");
+                }
+            }
+        }
+
+        // Save Product (Create/Update)
+        function saveProduct(event) {
+            event.preventDefault();
+
+            const tenSanPham = document.getElementById("tenSanPham").value.trim();
+            const gia = parseInt(document.getElementById("gia").value);
+            const maDanhMuc = parseInt(document.getElementById("maDanhMuc").value);
+            const moTa = document.getElementById("moTa").value.trim();
+            const hinhAnh = document.getElementById("hinhAnh").value.trim();
+
+            let products = DB.getProducts();
+
+            if (editMode) {
+                const idx = products.findIndex(p => p.maSanPham === productId);
+                if (idx !== -1) {
+                    products[idx].tenSanPham = tenSanPham;
+                    products[idx].gia = gia;
+                    products[idx].maDanhMuc = maDanhMuc;
+                    products[idx].moTa = moTa;
+                    products[idx].hinhAnh = hinhAnh;
+
+                    DB.saveProducts(products);
+                    localStorage.setItem("ts_toast_msg", "Đã cập nhật thông tin sản phẩm thành công!");
+                    window.location.href = "list.html";
+                }
+            } else {
+                const newId = products.length > 0 ? Math.max(...products.map(p => p.maSanPham)) + 1 : 1;
+                const newProduct = {
+                    maSanPham: newId,
+                    tenSanPham: tenSanPham,
+                    gia: gia,
+                    maDanhMuc: maDanhMuc,
+                    moTa: moTa,
+                    hinhAnh: hinhAnh
+                };
+
+                products.push(newProduct);
+                DB.saveProducts(products);
+                localStorage.setItem("ts_toast_msg", "Đã thêm mới sản phẩm thành công!");
+                window.location.href = "list.html";
+            }
+        }
+
+        // Initialize Page
+        loadCategories();
+        checkEditMode();
+    </script>
+</body>
+</html>

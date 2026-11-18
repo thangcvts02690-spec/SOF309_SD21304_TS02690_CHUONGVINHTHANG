@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tart Saigon - Quản lý Người dùng</title>
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="admin-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <!-- Main Dashboard Panel -->
+        <main class="main-content">
+            <header class="page-header fade-in">
+                <div class="page-header-left">
+                    <h1><i class="fa-solid fa-user-shield"></i> Nhân viên & Admin</h1>
+                    <div class="breadcrumb">
+                        <span>Hệ thống</span>
+                        <span class="sep">></span>
+                        <a href="../index.html">Bảng điều khiển</a>
+                        <span class="sep">></span>
+                        <a href="list.html">Người dùng</a>
+                    </div>
+                </div>
+                <div class="page-header-right">
+                    <a href="form.html" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-user-plus"></i> Thêm người dùng mới
+                    </a>
+                </div>
+            </header>
+
+            <!-- Users Data Table Card -->
+            <div class="table-container fade-in">
+                <div class="table-header">
+                    <h2>Danh sách nhân viên & quản trị</h2>
+                    <div class="table-actions">
+                        <div class="search-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="user-search" placeholder="Tìm theo tên, email, sđt..." oninput="filterUsers()">
+                        </div>
+                        <select id="role-filter" class="filter-select" onchange="filterUsers()">
+                            <option value="">Tất cả vai trò</option>
+                            <option value="Quản trị viên">Quản trị viên</option>
+                            <option value="Barista">Barista</option>
+                            <option value="Thu ngân">Thu ngân</option>
+                            <option value="Giao hàng">Giao hàng</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Mã</th>
+                            <th>Họ và Tên</th>
+                            <th>Tên đăng nhập</th>
+                            <th>Email</th>
+                            <th>Số điện thoại</th>
+                            <th>Vai trò</th>
+                            <th>Trạng thái</th>
+                            <th>Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-tbody">
+                        <!-- Filled dynamically -->
+                    </tbody>
+                </table>
+
+                <div class="table-footer">
+                    <div id="table-info">Đang hiển thị 0/0 bản ghi</div>
+                    <div class="pagination">
+                        <button disabled><i class="fa-solid fa-angle-left"></i></button>
+                        <button class="active">1</button>
+                        <button disabled><i class="fa-solid fa-angle-right"></i></button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Core App JS -->
+    <script src="../js/app.js"></script>
+    <script>
+        // Render sidebar with active subfolder path
+        renderSidebar("users", true);
+
+        // Fetch and display users
+        function loadUsers() {
+            const users = DB.getUsers();
+            renderTable(users);
+        }
+
+        function renderTable(usersList) {
+            const tbody = document.getElementById("users-tbody");
+            tbody.innerHTML = "";
+
+            if (usersList.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8">
+                            <div class="empty-state">
+                                <i class="fa-solid fa-users-slash"></i>
+                                <h3>Không tìm thấy người dùng</h3>
+                                <p>Hãy thử tìm kiếm với từ khóa khác hoặc tạo mới người dùng.</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                document.getElementById("table-info").innerText = "Đang hiển thị 0/0 bản ghi";
+                return;
+            }
+
+            usersList.forEach(user => {
+                const tr = document.createElement("tr");
+                const statusBadge = user.trangThai 
+                    ? '<span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Đang hoạt động</span>'
+                    : '<span class="badge badge-neutral"><i class="fa-solid fa-circle-minus"></i> Khóa</span>';
+
+                tr.innerHTML = `
+                    <td class="cell-id">#${user.maUser}</td>
+                    <td class="cell-name">${user.hoTen}</td>
+                    <td><code>${user.tenDangNhap}</code></td>
+                    <td>${user.email}</td>
+                    <td>${user.soDienThoai}</td>
+                    <td><span class="badge badge-primary">${user.vaiTro}</span></td>
+                    <td>${statusBadge}</td>
+                    <td>
+                        <div class="action-btns">
+                            <a href="form.html?id=${user.maUser}" class="btn-icon edit" title="Chỉnh sửa"><i class="fa-solid fa-pen-to-square"></i></a>
+                            <button onclick="deleteUser(${user.maUser}, '${user.hoTen}')" class="btn-icon delete" title="Xóa"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById("table-info").innerText = `Đang hiển thị ${usersList.length}/${DB.getUsers().length} bản ghi`;
+        }
+
+        // Search & Filter
+        function filterUsers() {
+            const query = document.getElementById("user-search").value.toLowerCase();
+            const role = document.getElementById("role-filter").value;
+            const users = DB.getUsers();
+
+            const filtered = users.filter(user => {
+                const matchesSearch = user.hoTen.toLowerCase().includes(query) || 
+                                      user.email.toLowerCase().includes(query) || 
+                                      user.soDienThoai.includes(query) || 
+                                      user.tenDangNhap.toLowerCase().includes(query);
+                const matchesRole = role === "" || user.vaiTro === role;
+                return matchesSearch && matchesRole;
+            });
+
+            renderTable(filtered);
+        }
+
+        // Delete User Action
+        function deleteUser(id, name) {
+            showDeleteConfirmModal(
+                "Xác nhận xóa tài khoản",
+                `Bạn có chắc chắn muốn xóa tài khoản của nhân viên "${name}" (Mã #${id}) không?`,
+                () => {
+                    const users = DB.getUsers();
+                    const index = users.findIndex(u => u.maUser === id);
+                    if (index !== -1) {
+                        users.splice(index, 1);
+                        DB.saveUsers(users);
+                        loadUsers();
+                        showToast("Đã xóa tài khoản nhân viên thành công!", "success");
+                    }
+                }
+            );
+        }
+
+        // Initial Load
+        loadUsers();
+    </script>
+</body>
+</html>

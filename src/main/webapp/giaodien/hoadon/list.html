@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tart Saigon - Quản lý Hóa đơn</title>
+    <!-- Google Fonts & FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="admin-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar"></aside>
+
+        <!-- Main Dashboard Panel -->
+        <main class="main-content">
+            <header class="page-header fade-in">
+                <div class="page-header-left">
+                    <h1><i class="fa-solid fa-file-invoice-dollar"></i> Quản lý Hóa đơn</h1>
+                    <div class="breadcrumb">
+                        <span>Hệ thống</span>
+                        <span class="sep">></span>
+                        <a href="../index.html">Bảng điều khiển</a>
+                        <span class="sep">></span>
+                        <a href="list.html">Hóa đơn</a>
+                    </div>
+                </div>
+                <div class="page-header-right">
+                    <a href="form.html" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-cart-plus"></i> Tạo đơn hàng mới
+                    </a>
+                </div>
+            </header>
+
+            <!-- Invoices Data Table Card -->
+            <div class="table-container fade-in">
+                <div class="table-header">
+                    <h2>Lịch sử giao dịch & đơn hàng</h2>
+                    <div class="table-actions">
+                        <div class="search-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="invoice-search" placeholder="Tìm theo mã đơn..." oninput="filterInvoices()">
+                        </div>
+                        <select id="status-filter" class="filter-select" onchange="filterInvoices()">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="Chờ xử lý">Chờ xử lý</option>
+                            <option value="Đang pha chế">Đang pha chế</option>
+                            <option value="Sẵn sàng giao">Sẵn sàng giao</option>
+                            <option value="Đã thanh toán">Đã thanh toán</option>
+                            <option value="Đã hủy">Đã hủy</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Khách hàng</th>
+                            <th>Thời gian</th>
+                            <th>Loại đơn</th>
+                            <th>Tổng tiền</th>
+                            <th>Giảm giá</th>
+                            <th>Thành tiền</th>
+                            <th>Trạng thái</th>
+                            <th>Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoices-tbody">
+                        <!-- Filled dynamically -->
+                    </tbody>
+                </table>
+
+                <div class="table-footer">
+                    <div id="table-info">Đang hiển thị 0/0 bản ghi</div>
+                    <div class="pagination">
+                        <button disabled><i class="fa-solid fa-angle-left"></i></button>
+                        <button class="active">1</button>
+                        <button disabled><i class="fa-solid fa-angle-right"></i></button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Core App JS -->
+    <script src="../js/app.js"></script>
+    <script>
+        // Render sidebar with active subfolder path
+        renderSidebar("hoadon", true);
+
+        // Load invoices data
+        function loadInvoices() {
+            const invoices = DB.getInvoices();
+            renderTable(invoices);
+        }
+
+        function renderTable(invoicesList) {
+            const tbody = document.getElementById("invoices-tbody");
+            tbody.innerHTML = "";
+
+            const customers = DB.getCustomers();
+            const customersMap = {};
+            customers.forEach(c => customersMap[c.maKhachHang] = c.hoTen);
+
+            if (invoicesList.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="9">
+                            <div class="empty-state">
+                                <i class="fa-solid fa-receipt"></i>
+                                <h3>Không tìm thấy hóa đơn</h3>
+                                <p>Hãy thử tìm kiếm với mã đơn hàng khác hoặc tạo đơn mới.</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                document.getElementById("table-info").innerText = "Đang hiển thị 0/0 bản ghi";
+                return;
+            }
+
+            invoicesList.forEach(inv => {
+                const tr = document.createElement("tr");
+
+                let statusClass = "badge-neutral";
+                if (inv.trangThai === "Đã thanh toán") statusClass = "badge-success";
+                else if (inv.trangThai === "Đang pha chế") statusClass = "badge-warning";
+                else if (inv.trangThai === "Sẵn sàng giao") statusClass = "badge-info";
+                else if (inv.trangThai === "Đã hủy") statusClass = "badge-danger";
+
+                tr.innerHTML = `
+                    <td class="cell-id">#${inv.maHoaDon}</td>
+                    <td class="cell-name">${customersMap[inv.khachHangId] || "Khách vãng lai"}</td>
+                    <td class="cell-muted">${inv.ngayDat}</td>
+                    <td><span class="badge badge-neutral">${inv.loaiDon}</span></td>
+                    <td class="cell-muted">${formatCurrency(inv.tongTien)}</td>
+                    <td style="color: var(--color-danger);">${inv.tongGiam > 0 ? '-' + formatCurrency(inv.tongGiam) : '0đ'}</td>
+                    <td class="cell-price">${formatCurrency(inv.thanhTien)}</td>
+                    <td><span class="badge ${statusClass}">${inv.trangThai}</span></td>
+                    <td>
+                        <div class="action-btns">
+                            <a href="detail.html?id=${inv.maHoaDon}" class="btn-icon view" title="Xem chi tiết"><i class="fa-solid fa-eye"></i></a>
+                            <a href="form.html?id=${inv.maHoaDon}" class="btn-icon edit" title="Chỉnh sửa"><i class="fa-solid fa-pen-to-square"></i></a>
+                            <button onclick="deleteInvoice(${inv.maHoaDon})" class="btn-icon delete" title="Xóa"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById("table-info").innerText = `Đang hiển thị ${invoicesList.length}/${DB.getInvoices().length} bản ghi`;
+        }
+
+        // Search & Filter
+        function filterInvoices() {
+            const query = document.getElementById("invoice-search").value.trim().toLowerCase();
+            const status = document.getElementById("status-filter").value;
+            const invoices = DB.getInvoices();
+
+            const filtered = invoices.filter(inv => {
+                const matchesSearch = inv.maHoaDon.toString().includes(query);
+                const matchesStatus = status === "" || inv.trangThai === status;
+                return matchesSearch && matchesStatus;
+            });
+
+            renderTable(filtered);
+        }
+
+        // Delete Invoice Action
+        function deleteInvoice(id) {
+            showDeleteConfirmModal(
+                "Xác nhận xóa hóa đơn",
+                `Bạn có chắc chắn muốn xóa đơn hàng #${id}? Hành động này sẽ hủy và xóa toàn bộ chi tiết đơn hàng tương ứng.`,
+                () => {
+                    const invoices = DB.getInvoices();
+                    const index = invoices.findIndex(i => i.maHoaDon === id);
+                    if (index !== -1) {
+                        invoices.splice(index, 1);
+                        DB.saveInvoices(invoices);
+                        loadInvoices();
+                        showToast("Đã xóa hóa đơn thành công!", "success");
+                    }
+                }
+            );
+        }
+
+        // Initial Load
+        loadInvoices();
+
+        // Check if redirect toast is waiting
+        window.addEventListener("DOMContentLoaded", () => {
+            const msg = localStorage.getItem("ts_toast_msg");
+            if (msg) {
+                showToast(msg, "success");
+                localStorage.removeItem("ts_toast_msg");
+            }
+        });
+    </script>
+</body>
+</html>
