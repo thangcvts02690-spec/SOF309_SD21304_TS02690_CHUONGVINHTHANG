@@ -15,8 +15,10 @@ public class LoginSmokeTest {
   if(Boolean.parseBoolean(System.getenv("CI"))) options.addArguments("--headless=new","--no-sandbox","--disable-dev-shm-usage");
   driver=new ChromeDriver(options); driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(2));
  }
+ @Test(groups="smoke")
+ public void loginPageResponds(){driver.get(baseUrl);Assert.assertTrue(driver.getTitle().contains("Tart Saigon"),"Trang đăng nhập phải trả về đúng tiêu đề");}
  @DataProvider(name="loginFormData") public Object[][] data(){return new Object[][]{{"admin"},{"staff"},{"cashier"}};}
- @Test(groups="smoke",dataProvider="loginFormData")
- public void loginScreenLoads(String username){LoginPage page=new LoginPage(driver).open(baseUrl);Assert.assertTrue(page.isLoginFormDisplayed(),"Login form must be visible for "+username);}
+ @Test(groups="smoke",dependsOnMethods="loginPageResponds",dataProvider="loginFormData")
+ public void loginFormLoadsForAccountData(String username){LoginPage page=new LoginPage(driver).open(baseUrl);Assert.assertTrue(page.isLoginFormDisplayed(),"Login form must be visible for data row "+username);}
  @AfterMethod(alwaysRun=true) public void tearDown(){if(driver!=null)driver.quit();}
 }
