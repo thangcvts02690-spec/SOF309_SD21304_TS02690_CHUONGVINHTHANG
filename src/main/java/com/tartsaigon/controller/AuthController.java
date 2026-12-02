@@ -12,14 +12,34 @@ import java.io.IOException;
 
 @WebServlet("/api/auth/login")
 public class AuthController extends HttpServlet {
-    private final UsersDAO usersDAO = new UsersDAO();
+    private final UsersDAO usersDAO;
+
+    /** Constructor mặc định để Servlet container khởi tạo. */
+    public AuthController() {
+        this(new UsersDAO());
+    }
+
+    /** Constructor hỗ trợ inject DAO khi Unit Test. */
+    AuthController(UsersDAO usersDAO) {
+        this.usersDAO = usersDAO;
+    }
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
         request.setCharacterEncoding("UTF-8");
         response.setContentType("application/json;charset=UTF-8");
 
-        Users user = usersDAO.login(request.getParameter("username"), request.getParameter("password"));
+        String username = request.getParameter("username");
+        String password = request.getParameter("password");
+        try {
+            validateCredentials(username, password);
+        } catch (IllegalArgumentException ex) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            response.getWriter().print("{\"message\":\"" + json(ex.getMessage()) + "\"}");
+            return;
+        }
+
+        Users user = usersDAO.login(username.trim(), password);
         if (user == null || !Boolean.TRUE.equals(user.getTrangThai())) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.getWriter().print("{\"message\":\"Tên đăng nhập hoặc mật khẩu không đúng.\"}");
@@ -38,6 +58,15 @@ public class AuthController extends HttpServlet {
         String uiRole = "ADMIN".equals(role) ? "Quản trị viên" : "Nhân viên";
         response.getWriter().printf("{\"maUser\":%d,\"tenDangNhap\":\"%s\",\"hoTen\":\"%s\",\"vaiTro\":\"%s\"}",
                 user.getMaUser(), json(user.getTenDangNhap()), json(user.getHoTen()), uiRole);
+    }
+
+    static void validateCredentials(String username, String password) {
+        if (username == null || username.isBlank()) {
+            throw new IllegalArgumentException("Tên đăng nhập không được để trống.");
+        }
+        if (password == null || password.isBlank()) {
+            throw new IllegalArgumentException("Mật khẩu không được để trống.");
+        }
     }
 
     private String json(String value) {
